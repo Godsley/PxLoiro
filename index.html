@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Controle — Diamonds + Unown Quest</title>
+    <style>
+        body {
+            background: #121212;
+            color: #fff;
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+
+        h1 { color: #00e1ff; }
+        h2 { color: #ffcc00; }
+
+        /* --- abas --- */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .tab-btn {
+            padding: 10px 20px;
+            background: #1e1e1e;
+            border: 1px solid #444;
+            border-radius: 6px;
+            cursor: pointer;
+            color: #fff;
+        }
+        .tab-btn.active {
+            border-color: #00e1ff;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+
+        /* tabela diamonds */
+        table {
+            width: 350px;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        td {
+            padding: 6px;
+            border-bottom: 1px solid #333;
+        }
+        input {
+            width: 80px;
+            padding: 3px;
+            border-radius: 4px;
+            border: 1px solid #666;
+            background: #1e1e1e;
+            color: #fff;
+            text-align: center;
+        }
+
+        .somaTotal {
+            margin-top: 20px;
+            font-size: 20px;
+            font-weight: bold;
+            color: #00ffae;
+        }
+
+        /* unown grid */
+        .unown-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .unown-card {
+            background: #1d1d1d;
+            padding: 10px;
+            text-align: center;
+            border-radius: 10px;
+            border: 1px solid #333;
+        }
+
+        .unown-card img {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 5px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <h1>Sistema de Progresso</h1>
+
+    <!-- ABAS -->
+    <div class="tabs">
+        <button class="tab-btn active" onclick="openTab('diamonds')">💎 Diamonds</button>
+        <button class="tab-btn" onclick="openTab('unown')">🔤 Unown A–Z</button>
+    </div>
+
+    <!-- ABA DIAMONDS -->
+    <div id="diamonds" class="tab-content active">
+
+        <h2>Controle Diário de Diamonds</h2>
+
+        <table id="tabela"></table>
+
+        <div class="somaTotal">
+            Soma total: <span id="soma">0</span> diamonds
+        </div>
+
+    </div>
+
+    <!-- ABA UNOWN -->
+    <div id="unown" class="tab-content">
+
+        <h2>Quest — Captura dos Unown (A–Z)</h2>
+
+        <div class="unown-grid" id="unownGrid">
+            <!-- preenchido pelo JS -->
+        </div>
+
+    </div>
+
+    <script>
+        /* ==========================
+           SISTEMA DE ABAS
+        ========================== */
+        function openTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove("active"));
+            document.querySelectorAll('.tab-content').forEach(sec => sec.classList.remove("active"));
+
+            event.target.classList.add("active");
+            document.getElementById(tab).classList.add("active");
+        }
+
+        /* ==========================
+           DIAMONDS
+        ========================== */
+        const dias = [
+            "05/12","06/12","07/12","08/12","09/12","10/12","11/12","12/12",
+            "13/12","14/12","15/12","16/12","17/12","18/12","19/12","20/12",
+            "21/12","22/12","23/12","24/12","25/12","26/12","27/12","28/12",
+            "29/12","30/12","31/12"
+        ];
+
+        const tabela = document.getElementById("tabela");
+        const somaElement = document.getElementById("soma");
+
+        let dados = JSON.parse(localStorage.getItem("diamondsData")) || {};
+
+        function atualizarSoma() {
+            let total = 0;
+            for (let dia in dados) {
+                total += Number(dados[dia]) || 0;
+            }
+            somaElement.textContent = total;
+        }
+
+        dias.forEach(dia => {
+            const tr = document.createElement("tr");
+
+            const tdDia = document.createElement("td");
+            tdDia.textContent = dia;
+
+            const tdValor = document.createElement("td");
+            const input = document.createElement("input");
+            input.type = "number";
+            input.min = "0";
+            input.value = dados[dia] || "";
+            input.oninput = () => {
+                dados[dia] = input.value;
+                localStorage.setItem("diamondsData", JSON.stringify(dados));
+                atualizarSoma();
+            };
+
+            tdValor.appendChild(input);
+            tr.appendChild(tdDia);
+            tr.appendChild(tdValor);
+            tabela.appendChild(tr);
+        });
+
+        atualizarSoma();
+
+        /* ==========================
+           UNOWN A–Z
+        ========================== */
+        const unownLetras = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+        let unownData = JSON.parse(localStorage.getItem("unownData")) || {};
+
+        const unownGrid = document.getElementById("unownGrid");
+
+        unownLetras.forEach(letra => {
+            const card = document.createElement("div");
+            card.className = "unown-card";
+
+            // Aqui você coloca as imagens reais se quiser
+            // Exemplo de sprite (substitua pela URL que preferir)
+            const img = document.createElement("img");
+            img.src = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-ii/crystal/201-${letra.toLowerCase()}.png`;
+            img.onerror = () => img.src = ""; // caso a URL falhe
+
+            const label = document.createElement("label");
+            label.textContent = `Unown ${letra}`;
+
+            const check = document.createElement("input");
+            check.type = "checkbox";
+            check.checked = unownData[letra] || false;
+
+            check.onchange = () => {
+                unownData[letra] = check.checked;
+                localStorage.setItem("unownData", JSON.stringify(unownData));
+            };
+
+            card.appendChild(img);
+            card.appendChild(label);
+            card.appendChild(document.createElement("br"));
+            card.appendChild(check);
+            unownGrid.appendChild(card);
+        });
+    </script>
+
+</body>
+</html>
